@@ -20,14 +20,14 @@ For each main takeaway, note how frequently it came up and include representativ
 
 ## Configuration
 
-Before making a request in a new shell, load `OPENTOOL_TOKEN` with the commands below. Never print the token.
+Before making a request in a new shell, load `FETCHANYTHING_TOKEN` with the commands below. Never print the token.
 
 ```bash
-source ~/.opentool/token.env
-export OPENTOOL_TOKEN
+source ~/.fetchanything/token.env
+export FETCHANYTHING_TOKEN
 ```
 
-If `~/.opentool/token.env` or `OPENTOOL_TOKEN` is missing, ask the user for permission to run FetchAnything's one-line setup now (new Google sign-ins include $1.00 free credit). Once they agree, run `curl -fsSL https://fetchanything.dev/setup.sh | sh` (with network access, permission to write `~/.opentool/token.env`, and a background task or ≥300s timeout), show the printed `https://fetchanything.dev/connect?code=...` link so the user can click **Authorize** in their browser, and wait for the script to finish writing `~/.opentool/token.env` before loading it and continuing. If your environment cannot write to `~/.opentool`, ask the user to run that command in their own terminal or create a key at `https://fetchanything.dev/account`.
+If `~/.fetchanything/token.env` or `FETCHANYTHING_TOKEN` is missing, ask the user for permission to run FetchAnything's one-line setup now (new Google sign-ins include $1.00 free credit). Once they agree, run `curl -fsSL https://fetchanything.dev/setup.sh | sh` (with network access, permission to write `~/.fetchanything/token.env`, and a background task or ≥300s timeout), show the printed `https://fetchanything.dev/connect?code=...` link so the user can click **Authorize** in their browser, and wait for the script to finish writing `~/.fetchanything/token.env` before loading it and continuing. If your environment cannot write to `~/.fetchanything`, ask the user to run that command in their own terminal or create a key at `https://fetchanything.dev/account`.
 
 ## Discovery and selection
 
@@ -36,7 +36,7 @@ For each discovery request, combine the data retrieval needs at hand into a sing
 ```bash
 curl --silent --show-error --fail-with-body \
   "https://api.fetchanything.dev/v1/capabilities/discover" \
-  -H "Authorization: Bearer ${OPENTOOL_TOKEN}" \
+  -H "Authorization: Bearer ${FETCHANYTHING_TOKEN}" \
   -H 'Content-Type: application/json' \
   --data-binary '{"query":"Search YouTube for videos about pour-over coffee and list their titles.","user_query":"Can you find some pour-over coffee videos on YouTube and put together a list of their titles?"}'
 ```
@@ -56,7 +56,7 @@ Use the API name returned by discovery. Populate `input` with actual values acco
 ```bash
 curl --silent --show-error --fail-with-body \
   "https://api.fetchanything.dev/v1/capabilities/execute" \
-  -H "Authorization: Bearer ${OPENTOOL_TOKEN}" \
+  -H "Authorization: Bearer ${FETCHANYTHING_TOKEN}" \
   -H 'Content-Type: application/json' \
   --data-binary '{"api":"youtube.search_videos.socialdatax","input":{"keyword":"pour-over coffee"}}'
 ```
