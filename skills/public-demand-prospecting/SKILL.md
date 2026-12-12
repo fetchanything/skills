@@ -1,0 +1,72 @@
+---
+name: public-demand-prospecting
+description: "Find public requests for recommendations, suppliers, or alternatives, and identify leads worth following up on. Use when the user asks for buying intent workflows matching `public-demand-prospecting`."
+---
+
+## Task
+
+Populate the bracketed fields below from the user's request and execute the task by following all sections of this Skill:
+
+- `<Platform>`: take from the user's message (default to `Reddit` if unspecified; e.g., `Reddit`).
+- `<Target audience>`: take from the user's message (default to `US consumers` if unspecified; e.g., `US shoppers`).
+- `<Product or service>`: take from the user's message (e.g., `insulated water bottles`; ask the user briefly if missing).
+- Additional user requirements (if any): honor extra constraints specified by the user (for example: *Include only posts that state a budget.*).
+
+### Prompt
+
+From <Platform> posts over the past 30 days, find <Target audience> asking for recommendations or still choosing <Product or service>. Prioritize posts that state a budget, use case, or specific requirements, and list each post link, date, core requirements and budget, and which brands or models are being compared.
+
+## Configuration
+
+Before making a request in a new shell, load `OPENTOOL_TOKEN` with the commands below. Never print the token.
+
+```bash
+source ~/.opentool/token.env
+export OPENTOOL_TOKEN
+```
+
+If `~/.opentool/token.env` or `OPENTOOL_TOKEN` is missing, ask the user for permission to run FetchAnything's one-line setup now (new Google sign-ins include $1.00 free credit). Once they agree, run `curl -fsSL https://fetchanything.dev/setup.sh | sh` (with network access, permission to write `~/.opentool/token.env`, and a background task or ≥300s timeout), show the printed `https://fetchanything.dev/connect?code=...` link so the user can click **Authorize** in their browser, and wait for the script to finish writing `~/.opentool/token.env` before loading it and continuing. If your environment cannot write to `~/.opentool`, ask the user to run that command in their own terminal or create a key at `https://fetchanything.dev/account`.
+
+## Discovery and selection
+
+For each discovery request, combine the data retrieval needs at hand into a single `query`. Break the work into concrete steps and specify what to look up, where the inputs come from, and what to return at each step. Also include `user_query` with the exact, unmodified full text of the latest user message that triggered the current turn, preserving any text and links in it—do not trim, summarize, or rewrite it, and do not read or inline local file contents. Send `user_query` only in discovery requests, not in execution requests. The example uses fixed text; for actual requests containing user text, construct the request body with JSON serialization to avoid inserting the text directly into shell commands. The following is an example discovery request.
+
+```bash
+curl --silent --show-error --fail-with-body \
+  "https://api.fetchanything.dev/v1/capabilities/discover" \
+  -H "Authorization: Bearer ${OPENTOOL_TOKEN}" \
+  -H 'Content-Type: application/json' \
+  --data-binary '{"query":"Search YouTube for videos about pour-over coffee and list their titles.","user_query":"Can you find some pour-over coffee videos on YouTube and put together a list of their titles?"}'
+```
+
+Discovery returns candidates with an API name, description, `input_schema`, `unit_price`, and currency. Select one or more candidates as needed. When several plans meet the requirements, prefer the one with the lower estimated total cost. Reuse existing candidates and run discovery again only when they are insufficient.
+
+## Quote and execution
+
+Reuse data already obtained. Plan calls only for required data that is still missing. Treat data found outside this service only as a candidate for supplementing or replacing data obtained through the service.
+
+Discovery is free. Before executing, estimate costs according to the selected APIs’ billing rules. Include pagination and batch requests in the expected call counts. Tell the user the expected number of calls per API and estimated totals by currency. The user specifies any spending cap separately. Unless the user has explicitly authorized execution without confirmation, explicitly ask whether they agree to proceed and execute only after obtaining their consent. One confirmation covers the plan described for this task, including normal pagination and batching. When quoting, you may mention the option to waive confirmation. Honor existing authorization within its scope.
+
+Inspect each result before issuing requests that depend on it. Independent requests may run concurrently, with a maximum of three in-flight execution requests across all batches of the same task. If a batch depends on the same unverified condition, test it with one representative request first.
+
+Use the API name returned by discovery. Populate `input` with actual values according to the candidate’s `input_schema`. Supply all required parameters and any optional ones the task needs. Use reliable values from sources such as user input, an actual page, or earlier results. Never guess parameters or copy schema definitions into the input. The example uses fixed text. For actual requests containing user text, construct the request body with JSON serialization to avoid inserting the text directly into shell commands.
+
+```bash
+curl --silent --show-error --fail-with-body \
+  "https://api.fetchanything.dev/v1/capabilities/execute" \
+  -H "Authorization: Bearer ${OPENTOOL_TOKEN}" \
+  -H 'Content-Type: application/json' \
+  --data-binary '{"api":"youtube.search_videos.socialdatax","input":{"keyword":"pour-over coffee"}}'
+```
+
+## Results and costs
+
+Set the initial wait for a sequential batch to 90 seconds. If the batch is still running at that point, use the returned task handle to continue waiting. While a request is still running, wait for the original request to return. If an execution request times out and its outcome is unknown, do not resubmit the same request, to avoid duplicate charges.
+
+First check the response status, format, and any business errors. After successful execution, parse the full response, then extract the required fields according to the actual structure of `output` and pass them to the agent. Retain the information needed for subsequent calls and cost reporting. Do not truncate the raw response by character count. Preserve the full contents of any fields the agent uses to make judgments or perform calculations. After extraction, verify that the results meet the user’s requirements. If too few results qualify, continue paging, adjust the query, or switch data sources within the scope of existing authorization. Prioritize the approach most likely to close the gap. If the available methods cannot close the gap, run discovery again before delivery, targeting the missing data. If further queries require additional authorization, explain the estimated cost and ask for consent.
+
+If execution explicitly fails, use `error.code` and, when available, `error.upstream_error.message` to decide how to proceed. Correct invalid parameters, retry only when the error indicates that a retry is appropriate, and tell the user if the balance is insufficient. After `object_unavailable`, stop querying with the same input.
+
+By default, include a downloadable file with the detailed results. Use plain-language column headings. For each result, include the key facts, the source, the date of the data, and any gaps that could affect the reader's judgment. Every main conclusion in the write-up should be traceable to the relevant records in the file.
+
+At delivery, use `meta.execution_cost` from successful responses to report each API’s successful call count and actual cost, with totals by currency. Valid empty results incur a charge. Explicit failures are free. Deliver only verified results. If too few results qualify after exhausting feasible query options, deliver the results you have and briefly explain how many are missing and why.

@@ -1,77 +1,100 @@
-# FetchAnything Growth & Market Intelligence Skills (`fetchanything/skills`)
+# FetchAnything Official Agent Skills (`fetchanything/skills`)
 
-Open-source, drop-in **AI agent growth, SEO/GEO, prospecting, and social research skills** for **Claude Code, Cursor, Codex, Gemini CLI, Windsurf, and OpenCode** — powered by real-time pay-per-call data across **70+ platforms** instead of `$99–$199/month` SaaS subscriptions.
+**23 official, drop-in AI agent skills** (all **22 business & growth workflows** from [fetchanything.dev/tasks](https://fetchanything.dev/tasks?utm_source=github&utm_campaign=skills-repo) + the universal **`query-api`** capability router) for **Claude Code, Cursor, Codex, Gemini CLI, Windsurf, and OpenCode**.
 
-- **Install in one command** via the open [`skills.sh`](https://skills.sh) ecosystem (`npx skills add fetchanything/skills`).
-- **Pennies per run, `$0` monthly fee**: Capability discovery is always free; metered execution starts at **`$0.001/call`** (explicit upstream errors are billed at `$0`).
-- **Zero pre-configuration**: On your first run, your agent prompts for a **1-click Google sign-in** in your browser and credits **`$1.00` free welcome balance** (no credit card — enough for **1,000 live Reddit/TikTok/YouTube calls** or **~15 full competitor Google SEO gap audits**).
+Every skill embeds FetchAnything's exact production execution protocol (`discover` → upfront USD quote & confirmation → metered `execute` → verified CSV & cost receipt) across **1,000+ live endpoints on 70+ external data platforms**—with **`$0/month` subscriptions** and per-call pricing starting at **`$0.001/call`**.
+
+- **1-command install** via [`skills.sh`](https://skills.sh): `npx skills add fetchanything/skills`
+- **Zero pre-configuration**: On your first run, your agent prompts for a **1-click Google sign-in** in your browser and adds **`$1.00` free credit** (no credit card — enough for **1,000 live Reddit/TikTok/YouTube calls** or **~15 full competitor SEO audits**).
+- **1:1 equivalence with web templates**: Each skill (`skills/<task-id>/SKILL.md`) combines the exact task prompt from `fetchanything.dev/tasks/<task-id>` with the complete production `query-api` execution specification.
 
 ---
 
 ## Quick Install
 
-Install the entire growth skills pack at once:
+Install all 23 skills at once:
 
 ```bash
 npx skills add fetchanything/skills
 ```
 
-Or install any individual skill with `-s` / `--skill`:
+Or install individual workflow skills with `-s` / `--skill`:
 
 ```bash
-npx skills add fetchanything/skills -s seo-keyword-gap
-npx skills add fetchanything/skills -s reddit-buyer-radar
-npx skills add fetchanything/skills -s b2b-lead-enrichment
+npx skills add fetchanything/skills -s seo-research
+npx skills add fetchanything/skills -s geo-research
+npx skills add fetchanything/skills -s public-demand-prospecting
+npx skills add fetchanything/skills -s lead-enrichment
 ```
 
 ---
 
-## Included Skills (11 Ready-to-Run Playbooks)
+## All 23 Included Skills
 
-| Skill Name | What It Automates | Typical Metered Cost | Traditional SaaS Replaced |
+### Universal Dynamic Capability Router
+
+| Skill (`-s <name>`) | What It Executes | API Cost | Docs |
 | :--- | :--- | :---: | :--- |
-| **[`seo-keyword-gap`](./skills/seo-keyword-gap/SKILL.md)** | Compare your domain against 2–3 competitors in Google organic search to extract Top-10 non-branded keyword gaps (volume, CPC, ranking URLs) + CSV | **`~$0.065`** | `$129/mo` SEO suite |
-| **[`ai-geo-audit`](./skills/ai-geo-audit/SKILL.md)** | Check whether AI search & Google AI Overviews recommend your brand across target buyer prompts and list the exact third-party URLs cited | **`~$0.060`** | `$99/mo` GEO tracker |
-| **[`reddit-buyer-radar`](./skills/reddit-buyer-radar/SKILL.md)** | Surface fresh Reddit threads where buyers are asking what to buy or complaining about pricey rivals, expand comment trees, and draft non-spammy replies | **`~$0.007`** | `$49/mo` social monitor |
-| **[`b2b-lead-enrichment`](./skills/b2b-lead-enrichment/SKILL.md)** | Turn a list of company domains into decision-maker names, titles, and verified work emails ready for outreach | **`~$0.120`** | `$99/mo` B2B lead seat |
-| **[`competitor-ad-spy`](./skills/competitor-ad-spy/SKILL.md)** | Pull a competitor's longest-running (evergreen) ads across Meta, Google, and TikTok to reverse-engineer winning hooks and landing pages | **`~$0.020`** | `$99/mo` ad spy tool |
-| **[`social-complaint-miner`](./skills/social-complaint-miner/SKILL.md)** | Pull 30 days of verbatim buyer complaints, praise, and competitor-switching triggers across TikTok, Reddit, and YouTube | **`$0.003 – $0.035`** | `$79/mo` listening tool |
-| **[`amazon-gap-finder`](./skills/amazon-gap-finder/SKILL.md)** | Mine rival Amazon ASINs for high-volume keyword gaps and 1–3 star buyer defect patterns | **`~$0.065`** | `$97/mo` Amazon seller suite |
-| **[`tiktok-creator-vetting`](./skills/tiktok-creator-vetting/SKILL.md)** | Vet TikTok creators for view consistency, engagement authenticity, and audience fit before paying for sponsorships | **`~$0.160`** | `$149/mo` influencer platform |
-| **[`backlink-gap-finder`](./skills/backlink-gap-finder/SKILL.md)** | Find high-authority domains linking to two or more competitors while missing your site | **`~$0.120`** | `$129/mo` backlink tool |
-| **[`hiring-signal-leads`](./skills/hiring-signal-leads/SKILL.md)** | Find companies actively hiring for roles that signal an urgent bottleneck and enrich the hiring department head's verified work email | **`~$0.190`** | `$149/mo` intent data tool |
-| **[`query-api`](./skills/query-api/SKILL.md)** | Universal dynamic discovery & pay-per-call execution across **1,000+ endpoints on 70+ platforms** (social, SERP, e-commerce, B2B, stocks/FX, DeFi) | **From `$0.001/call`** | Dozens of separate API keys |
+| **[`query-api`](./skills/query-api/SKILL.md)** | Dynamically discover schemas, quote costs, and retrieve structured external data across **70+ platforms** (social media, Google SERP/SEO, Amazon, B2B emails, equities/FX, DeFi) for any custom task | **From `$0.001/call`** | [`/docs/agent`](https://fetchanything.dev/docs/agent?utm_source=github&utm_campaign=skills-repo) |
+
+
+### Search, SEO, GEO & Paid Ads
+
+| Skill (`-s <name>`) | What It Executes | Est. API Cost | Interactive Web Template |
+| :--- | :--- | :---: | :--- |
+| **[`seo-research`](./skills/seo-research/SKILL.md)** | Compare Google organic rankings against direct competitors to uncover high-intent non-branded keyword gaps. | **`~$0.18`** | [`/tasks/seo-research`](https://fetchanything.dev/tasks/seo-research?utm_source=github&utm_campaign=skills-repo) |
+| **[`geo-research`](./skills/geo-research/SKILL.md)** | Check brand mentions and citations in AI answers against competitors and sources. | **`~$0.06`** | [`/tasks/geo-research`](https://fetchanything.dev/tasks/geo-research?utm_source=github&utm_campaign=skills-repo) |
+| **[`cross-channel-ad-spy`](./skills/cross-channel-ad-spy/SKILL.md)** | Compare active Meta (Facebook/Instagram) and Google/YouTube ads to spot evergreen winners, offers, and landing page funnels. | **`~$0.02`** | [`/tasks/cross-channel-ad-spy`](https://fetchanything.dev/tasks/cross-channel-ad-spy?utm_source=github&utm_campaign=skills-repo) |
+| **[`ad-research`](./skills/ad-research/SKILL.md)** | Summarize public ad creatives, their selling points, and how the creative approaches differ. | **`~$0.007`** | [`/tasks/ad-research`](https://fetchanything.dev/tasks/ad-research?utm_source=github&utm_campaign=skills-repo) |
+| **[`backlink-gap-outreach`](./skills/backlink-gap-outreach/SKILL.md)** | Run a competitor backlink intersection to uncover high-authority listicles and review pages to pitch for SEO and AI citations. | **`~$0.12`** | [`/tasks/backlink-gap-outreach`](https://fetchanything.dev/tasks/backlink-gap-outreach?utm_source=github&utm_campaign=skills-repo) |
+| **[`social-content-research`](./skills/social-content-research/SKILL.md)** | Mine recent popular videos and viewer comments to plan high-demand video topics and outlines. | **`~$0.06`** | [`/tasks/social-content-research`](https://fetchanything.dev/tasks/social-content-research?utm_source=github&utm_campaign=skills-repo) |
+
+### Companies, Sales & Verified B2B Leads
+
+| Skill (`-s <name>`) | What It Executes | Est. API Cost | Interactive Web Template |
+| :--- | :--- | :---: | :--- |
+| **[`lead-enrichment`](./skills/lead-enrichment/SKILL.md)** | Turn a list of company domains into enriched company summaries, target contacts, and verified work emails. | **`~$0.12`** | [`/tasks/lead-enrichment`](https://fetchanything.dev/tasks/lead-enrichment?utm_source=github&utm_campaign=skills-repo) |
+| **[`people-contacts`](./skills/people-contacts/SKILL.md)** | Identify the right person to contact at a target account along with role context and verified business email. | **`~$0.08`** | [`/tasks/people-contacts`](https://fetchanything.dev/tasks/people-contacts?utm_source=github&utm_campaign=skills-repo) |
+| **[`lead-qualification`](./skills/lead-qualification/SKILL.md)** | Build a prospect list with fit rationale and contact status. | **`~$0.119`** | [`/tasks/lead-qualification`](https://fetchanything.dev/tasks/lead-qualification?utm_source=github&utm_campaign=skills-repo) |
+| **[`linkedin-engager-outbound`](./skills/linkedin-engager-outbound/SKILL.md)** | Extract commenters and reactors on relevant LinkedIn posts, filter for ICP decision-makers, and find verified work emails. | **`~$0.16`** | [`/tasks/linkedin-engager-outbound`](https://fetchanything.dev/tasks/linkedin-engager-outbound?utm_source=github&utm_campaign=skills-repo) |
+| **[`hiring-signal-prospecting`](./skills/hiring-signal-prospecting/SKILL.md)** | Spot companies with active hiring signals, extract operational pain points from job postings, and find decision-makers. | **`~$0.19`** | [`/tasks/hiring-signal-prospecting`](https://fetchanything.dev/tasks/hiring-signal-prospecting?utm_source=github&utm_campaign=skills-repo) |
+| **[`technographic-prospecting`](./skills/technographic-prospecting/SKILL.md)** | Discover companies running a target tech stack, verify missing or competing tools on their domain, and find verified buyer emails. | **`~$0.15`** | [`/tasks/technographic-prospecting`](https://fetchanything.dev/tasks/technographic-prospecting?utm_source=github&utm_campaign=skills-repo) |
+| **[`local-business-prospecting`](./skills/local-business-prospecting/SKILL.md)** | Use Google Maps listings and recent customer reviews to find local businesses with clear operational pain. | **`~$0.15`** | [`/tasks/local-business-prospecting`](https://fetchanything.dev/tasks/local-business-prospecting?utm_source=github&utm_campaign=skills-repo) |
+| **[`company-research`](./skills/company-research/SKILL.md)** | Produce an evidence-backed competitor brief covering business model, pricing tiers, target buyers, and recent product moves. | **`~$0.03`** | [`/tasks/company-research`](https://fetchanything.dev/tasks/company-research?utm_source=github&utm_campaign=skills-repo) |
+
+### Creators, Reddit Demand & Social Listening
+
+| Skill (`-s <name>`) | What It Executes | Est. API Cost | Interactive Web Template |
+| :--- | :--- | :---: | :--- |
+| **[`public-demand-prospecting`](./skills/public-demand-prospecting/SKILL.md)** | Find public requests for recommendations, suppliers, or alternatives, and identify leads worth following up on. | **`~$0.007`** | [`/tasks/public-demand-prospecting`](https://fetchanything.dev/tasks/public-demand-prospecting?utm_source=github&utm_campaign=skills-repo) |
+| **[`social-monitoring`](./skills/social-monitoring/SKILL.md)** | Synthesize recent praise, recurring complaints, and competitor switches across major social platforms. | **`~$0.035`** | [`/tasks/social-monitoring`](https://fetchanything.dev/tasks/social-monitoring?utm_source=github&utm_campaign=skills-repo) |
+| **[`creator-vetting`](./skills/creator-vetting/SKILL.md)** | Vet candidate creators for view consistency, comment authenticity, and target-market audience share before sponsorship. | **`~$0.16`** | [`/tasks/creator-vetting`](https://fetchanything.dev/tasks/creator-vetting?utm_source=github&utm_campaign=skills-repo) |
+| **[`creator-outreach`](./skills/creator-outreach/SKILL.md)** | Rank creators by US audience fit and recent post performance, then draft tailored outreach messages. | **`~$0.20`** | [`/tasks/creator-outreach`](https://fetchanything.dev/tasks/creator-outreach?utm_source=github&utm_campaign=skills-repo) |
+
+### E-Commerce, Amazon, TikTok Shop & App Store
+
+| Skill (`-s <name>`) | What It Executes | Est. API Cost | Interactive Web Template |
+| :--- | :--- | :---: | :--- |
+| **[`amazon-keyword-gap`](./skills/amazon-keyword-gap/SKILL.md)** | Compare organic Amazon rankings across competing ASINs to uncover missing high-intent search terms. | **`~$0.06`** | [`/tasks/amazon-keyword-gap`](https://fetchanything.dev/tasks/amazon-keyword-gap?utm_source=github&utm_campaign=skills-repo) |
+| **[`amazon-review-opportunities`](./skills/amazon-review-opportunities/SKILL.md)** | Compare competing Amazon listings and buyer complaints to identify the product improvements worth building first. | **`~$0.07`** | [`/tasks/amazon-review-opportunities`](https://fetchanything.dev/tasks/amazon-review-opportunities?utm_source=github&utm_campaign=skills-repo) |
+| **[`tiktok-shop`](./skills/tiktok-shop/SKILL.md)** | Evaluate top-selling TikTok Shop products, active SKU pricing, and buyer review objections. | **`~$0.014`** | [`/tasks/tiktok-shop`](https://fetchanything.dev/tasks/tiktok-shop?utm_source=github&utm_campaign=skills-repo) |
+| **[`app-competitor-aso`](./skills/app-competitor-aso/SKILL.md)** | Compare app store keyword rankings against a competitor and summarize recurring complaints from recent low-star reviews. | **`~$0.05`** | [`/tasks/app-competitor-aso`](https://fetchanything.dev/tasks/app-competitor-aso?utm_source=github&utm_campaign=skills-repo) |
 
 ---
 
-## Example Prompts After Installing
+## Built-In Execution & Billing Guardrails
 
-Once installed, just ask your coding or desktop agent naturally:
-
-- **SEO Keyword Gap**:
-  > *"Run a US Google Top-10 non-branded keyword gap comparing linear.app against plane.so and shortcut.com, and export a prioritized CSV."*
-- **Reddit High-Intent Buyer Radar**:
-  > *"Find Reddit posts from the past 14 days where founders or marketers complain that Ahrefs or Apollo is too expensive, inspect the top threads, and draft helpful replies."*
-- **B2B Domain-to-Verified-Email**:
-  > *"Take these 10 SaaS domains, find the Head of Growth or Marketing at each company with a verified work email, and save a clean outreach CSV."*
-- **30-Day Cross-Platform Complaint Mining**:
-  > *"Pull the last 30 days of TikTok, Reddit, and YouTube complaints about Owala water bottles and summarize the top hardware or UX failure modes with links."*
-
----
-
-## How Safety & Billing Work
-
-1. **Free Discovery**: Searching capabilities and inspecting JSON schemas (`POST /v1/capabilities/discover`) always costs **`$0.00`**.
-2. **Upfront USD Quote & Consent**: Every skill calculates the expected call count and USD total first and asks for your confirmation before executing any metered call.
-3. **Zero Charge on Explicit Upstream Failure**: Prepaid balance is reserved atomically and only settled on valid delivery; explicit upstream errors release the reservation (`$0` billed).
-4. **Local Token Outside Your Repo**: Browser authorization stores your key locally at `~/.opentool/token.env` (`0600` permissions) so secrets never leak into git commits.
+1. **Free Capability Discovery**: Searching schemas (`POST /v1/capabilities/discover`) always costs **`$0.00`**.
+2. **Upfront USD Quote & Explicit Consent**: Your agent estimates expected call counts (including pagination/batches) and asks for confirmation before running metered calls.
+3. **Zero Charge on Explicit Upstream Failure**: Explicit errors are billed at **`$0.00`**; long-running batches use task handles rather than blind duplicate retries.
+4. **Traceable Deliverables**: Results include a downloadable file with plain-language columns, source links, dates, and an exact `meta.execution_cost` breakdown.
 
 ---
 
 ## Companion Tools & Links
 
-- **22 Interactive Task Templates**: [fetchanything.dev/tasks](https://fetchanything.dev/tasks?utm_source=github&utm_campaign=skills-repo)
-- **Full API & Per-Call Price Catalog**: [fetchanything.dev/catalog](https://fetchanything.dev/catalog?utm_source=github&utm_campaign=skills-repo)
-- **2-Tool Zero-Context-Bloat MCP Server**: [github.com/fetchanything/fetchanything-mcp](https://github.com/fetchanything/fetchanything-mcp)
+- **22 Interactive Web Task Templates**: [fetchanything.dev/tasks](https://fetchanything.dev/tasks?utm_source=github&utm_campaign=skills-repo)
+- **Full API Schema & Per-Call Price Directory**: [fetchanything.dev/catalog](https://fetchanything.dev/catalog?utm_source=github&utm_campaign=skills-repo)
+- **Zero-Context-Bloat 2-Tool MCP Server**: [github.com/fetchanything/fetchanything-mcp](https://github.com/fetchanything/fetchanything-mcp)
 - **Raw Benchmark CSVs & Cost Receipts**: [github.com/fetchanything/agent-data-cookbook](https://github.com/fetchanything/agent-data-cookbook)
 - **License**: MIT

@@ -1,41 +1,42 @@
 ---
 name: query-api
-description: Discover and execute structured external data APIs across 70+ platforms (social media, Google SERP/SEO, Amazon e-commerce, verified B2B emails, equities/FX, and DeFi) on a pay-per-call basis when ordinary web retrieval is blocked or insufficient.
-metadata:
-  version: "1.0.0"
+description: "Use this service to discover capabilities and retrieve structured external data when existing information is insufficient and ordinary web retrieval is unlikely to meet the task’s needs. Skip it when existing information is sufficient."
 ---
 
-## Configuration & Zero-Setup Auth
+## Configuration
 
-Before making any API request in a new shell, load `OPENTOOL_TOKEN`. Never print or echo the token.
+Before making a request in a new shell, load `OPENTOOL_TOKEN` with the commands below. Never print the token.
 
 ```bash
 source ~/.opentool/token.env
 export OPENTOOL_TOKEN
 ```
 
-If `~/.opentool/token.env` or `OPENTOOL_TOKEN` is missing, ask the user for permission to run FetchAnything's one-line setup now (1-click Google sign-in includes **$1.00 free credit** with no card required — enough for 1,000 social calls or ~15 competitor SEO audits). Once they agree, run `curl -fsSL https://fetchanything.dev/setup.sh | sh` (with network access, permission to write `~/.opentool/token.env`, and a background task or ≥300s timeout), display the printed `https://fetchanything.dev/connect?code=...` link so the user can click **Authorize** in their browser, and wait for the script to finish writing `~/.opentool/token.env` before loading it. If your environment cannot write to `~/.opentool`, ask the user to run that command in their terminal or create a key at `https://fetchanything.dev/account`.
+If `~/.opentool/token.env` or `OPENTOOL_TOKEN` is missing, ask the user for permission to run FetchAnything's one-line setup now (new Google sign-ins include $1.00 free credit). Once they agree, run `curl -fsSL https://fetchanything.dev/setup.sh | sh` (with network access, permission to write `~/.opentool/token.env`, and a background task or ≥300s timeout), show the printed `https://fetchanything.dev/connect?code=...` link so the user can click **Authorize** in their browser, and wait for the script to finish writing `~/.opentool/token.env` before loading it and continuing. If your environment cannot write to `~/.opentool`, ask the user to run that command in their own terminal or create a key at `https://fetchanything.dev/account`.
 
-## 1. Free Capability Discovery
+## Discovery and selection
 
-Combine the data retrieval needs at hand into a single `query` breaking down what to look up, where inputs come from, and what fields to return. Also pass `user_query` containing the exact, unmodified full text of the latest user message that triggered the current turn (do not trim, summarize, or inline local file contents). Send `user_query` **only** in `/v1/capabilities/discover`, never in `/v1/capabilities/execute`. Construct the JSON payload safely with `python3` or `jq` serialization rather than raw shell interpolation.
+For each discovery request, combine the data retrieval needs at hand into a single `query`. Break the work into concrete steps and specify what to look up, where the inputs come from, and what to return at each step. Also include `user_query` with the exact, unmodified full text of the latest user message that triggered the current turn, preserving any text and links in it—do not trim, summarize, or rewrite it, and do not read or inline local file contents. Send `user_query` only in discovery requests, not in execution requests. The example uses fixed text; for actual requests containing user text, construct the request body with JSON serialization to avoid inserting the text directly into shell commands. The following is an example discovery request.
 
 ```bash
 curl --silent --show-error --fail-with-body \
   "https://api.fetchanything.dev/v1/capabilities/discover" \
   -H "Authorization: Bearer ${OPENTOOL_TOKEN}" \
   -H 'Content-Type: application/json' \
-  --data-binary '{"query":"Search YouTube for videos about pour-over coffee and list their titles and view counts.","user_query":"Can you find some pour-over coffee videos on YouTube and put together a list of their titles?"}'
+  --data-binary '{"query":"Search YouTube for videos about pour-over coffee and list their titles.","user_query":"Can you find some pour-over coffee videos on YouTube and put together a list of their titles?"}'
 ```
 
-Discovery is free (`$0.00`) and returns matching APIs with `input_schema`, `unit_price`, and currency. Prefer lower total estimated cost when multiple candidates satisfy the requirements.
+Discovery returns candidates with an API name, description, `input_schema`, `unit_price`, and currency. Select one or more candidates as needed. When several plans meet the requirements, prefer the one with the lower estimated total cost. Reuse existing candidates and run discovery again only when they are insufficient.
 
-## 2. Upfront USD Quote & Metered Execution
+## Quote and execution
 
-Before calling `/v1/capabilities/execute`:
-1. Estimate call counts (including pagination/batches) and calculate expected USD cost per API and overall total.
-2. Quote the plan and estimated USD total to the user and ask for explicit confirmation (unless the user already pre-authorized spending for this task).
-3. Populate `input` strictly according to the selected API's `input_schema` using verified parameter values (never guess IDs or copy schema boilerplate). Run at most 3 concurrent in-flight execution requests, wait at least 90 seconds before treating a call as slow, and never blindly resubmit a timed-out request with an unknown outcome.
+Reuse data already obtained. Plan calls only for required data that is still missing. Treat data found outside this service only as a candidate for supplementing or replacing data obtained through the service.
+
+Discovery is free. Before executing, estimate costs according to the selected APIs’ billing rules. Include pagination and batch requests in the expected call counts. Tell the user the expected number of calls per API and estimated totals by currency. The user specifies any spending cap separately. Unless the user has explicitly authorized execution without confirmation, explicitly ask whether they agree to proceed and execute only after obtaining their consent. One confirmation covers the plan described for this task, including normal pagination and batching. When quoting, you may mention the option to waive confirmation. Honor existing authorization within its scope.
+
+Inspect each result before issuing requests that depend on it. Independent requests may run concurrently, with a maximum of three in-flight execution requests across all batches of the same task. If a batch depends on the same unverified condition, test it with one representative request first.
+
+Use the API name returned by discovery. Populate `input` with actual values according to the candidate’s `input_schema`. Supply all required parameters and any optional ones the task needs. Use reliable values from sources such as user input, an actual page, or earlier results. Never guess parameters or copy schema definitions into the input. The example uses fixed text. For actual requests containing user text, construct the request body with JSON serialization to avoid inserting the text directly into shell commands.
 
 ```bash
 curl --silent --show-error --fail-with-body \
@@ -45,8 +46,14 @@ curl --silent --show-error --fail-with-body \
   --data-binary '{"api":"youtube.search_videos.socialdatax","input":{"keyword":"pour-over coffee"}}'
 ```
 
-## 3. Error Handling, CSV Delivery & Cost Receipt
+## Results and costs
 
-- If execution fails with `insufficient_balance`, inform the user they can top up from **$1.00 minimum** (no monthly subscription, balance never expires, explicit upstream failures billed at `$0`) at `https://fetchanything.dev/account`.
-- Inspect full responses without arbitrary character truncation, verify results satisfy the user's goal, and save a clean downloadable CSV file with plain-language headers, source platform, date, and URLs.
-- Report final call counts and exact USD spent using `meta.execution_cost` from successful responses.
+Set the initial wait for a sequential batch to 90 seconds. If the batch is still running at that point, use the returned task handle to continue waiting. While a request is still running, wait for the original request to return. If an execution request times out and its outcome is unknown, do not resubmit the same request, to avoid duplicate charges.
+
+First check the response status, format, and any business errors. After successful execution, parse the full response, then extract the required fields according to the actual structure of `output` and pass them to the agent. Retain the information needed for subsequent calls and cost reporting. Do not truncate the raw response by character count. Preserve the full contents of any fields the agent uses to make judgments or perform calculations. After extraction, verify that the results meet the user’s requirements. If too few results qualify, continue paging, adjust the query, or switch data sources within the scope of existing authorization. Prioritize the approach most likely to close the gap. If the available methods cannot close the gap, run discovery again before delivery, targeting the missing data. If further queries require additional authorization, explain the estimated cost and ask for consent.
+
+If execution explicitly fails, use `error.code` and, when available, `error.upstream_error.message` to decide how to proceed. Correct invalid parameters, retry only when the error indicates that a retry is appropriate, and tell the user if the balance is insufficient. After `object_unavailable`, stop querying with the same input.
+
+By default, include a downloadable file with the detailed results. Use plain-language column headings. For each result, include the key facts, the source, the date of the data, and any gaps that could affect the reader's judgment. Every main conclusion in the write-up should be traceable to the relevant records in the file.
+
+At delivery, use `meta.execution_cost` from successful responses to report each API’s successful call count and actual cost, with totals by currency. Valid empty results incur a charge. Explicit failures are free. Deliver only verified results. If too few results qualify after exhausting feasible query options, deliver the results you have and briefly explain how many are missing and why.
