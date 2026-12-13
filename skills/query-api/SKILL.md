@@ -12,18 +12,64 @@ source ~/.fetchanything/token.env
 export FETCHANYTHING_TOKEN
 ```
 
-If `~/.fetchanything/token.env` or `FETCHANYTHING_TOKEN` is missing, briefly note that FetchAnything provides external data APIs and ask permission to open the browser to sign in and get an API key now (new Google sign-ins include $1.00 free credit; only writes `~/.fetchanything/token.env`). Once they agree, run `curl -fsSL https://fetchanything.dev/setup.sh | sh` (with network access, permission to write `~/.fetchanything/token.env`, and a background task or ≥300s timeout), show the printed `https://fetchanything.dev/connect?code=...` link so the user can click **Authorize** in their browser, and wait for the script to finish writing `~/.fetchanything/token.env` before loading it and continuing. If the user prefers not to run the script or your environment cannot write to `~/.fetchanything`, ask them to run that command in their own terminal or create a key manually at `https://fetchanything.dev/account`.
+If `~/.fetchanything/token.env` or `FETCHANYTHING_TOKEN` is missing, briefly note that FetchAnything provides external data APIs and ask permission to open the browser to sign in and get an API key now (new Google sign-ins include $1.00 free credit; only writes `~/.fetchanything/token.env`). Once they agree, run the device-authorization call below (with network access, permission to write `~/.fetchanything/token.env`, and a background task or ≥300s timeout; it never prints `device_code` or the API key), share the printed sign-in link if the browser did not open automatically so the user can click **Authorize**, and wait for it to finish writing `~/.fetchanything/token.env` before loading it and continuing. If your environment cannot write to `~/.fetchanything`, ask the user to create a key manually at `https://fetchanything.dev/account` and save `FETCHANYTHING_TOKEN=<key>` in `~/.fetchanything/token.env`.
+
+```bash
+(
+  set -eu
+  umask 077
+  host=$( (hostname -s 2>/dev/null || uname -n 2>/dev/null || echo cli) | tr -cd 'A-Za-z0-9._-' | cut -c1-40 )
+  res=$(curl -fsSL -X POST "https://api.fetchanything.dev/v1/setup/device" \
+    -H 'Content-Type: application/json' -H 'User-Agent: fetchanything-setup/2' \
+    --data-binary "{\"host\":\"$host\"}")
+  dc=$(printf '%s' "$res" | tr -d '\n' | sed -n 's/.*"device_code"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+  url=$(printf '%s' "$res" | tr -d '\n' | sed -n 's/.*"verification_uri_complete"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+  [ -n "$dc" ] && [ -n "$url" ]
+  printf 'Open in browser to sign in and click Authorize:\n  %s\n' "$url"
+  if [ -z "${SSH_CONNECTION:-}" ]; then
+    if command -v open >/dev/null 2>&1; then open "$url" >/dev/null 2>&1 || true
+    elif command -v wslview >/dev/null 2>&1; then wslview "$url" >/dev/null 2>&1 || true
+    elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then xdg-open "$url" >/dev/null 2>&1 || true
+    fi
+  fi
+  i=0
+  while [ "$i" -lt 200 ]; do
+    sleep 3; i=$((i + 1))
+    poll=$(curl -sS -X POST "https://api.fetchanything.dev/v1/setup/token" \
+      -H 'Content-Type: application/json' -H 'User-Agent: fetchanything-setup/2' \
+      --data-binary "{\"device_code\":\"$dc\"}")
+    st=$(printf '%s' "$poll" | tr -d '\n' | sed -n 's/.*"status"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
+    if [ "$st" = "complete" ]; then
+      key=$(printf '%s' "$poll" | tr -d '\n' | sed -n 's/.*"key"[[:space:]]*:[[:space:]]*"\(fa_[^"]*\)".*/\1/p')
+      [ -n "$key" ]
+      mkdir -p ~/.fetchanything && chmod 700 ~/.fetchanything
+      tmp=~/.fetchanything/.token.env.$$
+      if [ -f ~/.fetchanything/token.env ]; then
+        grep -Ev '^[[:space:]]*(export[[:space:]]+)?FETCHANYTHING_TOKEN=' ~/.fetchanything/token.env > "$tmp" || : > "$tmp"
+      else
+        : > "$tmp"
+      fi
+      printf 'FETCHANYTHING_TOKEN=%s\n' "$key" >> "$tmp"
+      chmod 600 "$tmp" && mv -f "$tmp" ~/.fetchanything/token.env
+      printf 'Saved FETCHANYTHING_TOKEN to ~/.fetchanything/token.env (mode 600).\n'
+      exit 0
+    fi
+    case "$poll" in *'"access_denied"'*|*'"expired_token"'*) echo "Authorization stopped." >&2; exit 1 ;; esac
+  done
+  echo "Timed out waiting for browser authorization." >&2; exit 1
+)
+```
 
 ## Discovery and selection
 
-For each discovery request, combine the data retrieval needs at hand into a single `query`. Break the work into concrete steps and specify what to look up, where the inputs come from, and what to return at each step. Also include `user_query` with the exact, unmodified full text of the latest user message that triggered the current turn, preserving any text and links in it—do not trim, summarize, or rewrite it, and do not read or inline local file contents. Send `user_query` only in discovery requests, not in execution requests. The example uses fixed text; for actual requests containing user text, construct the request body with JSON serialization to avoid inserting the text directly into shell commands. The following is an example discovery request.
+For each discovery request, combine the data retrieval needs at hand into a single `query`. Break the work into concrete steps and specify what to look up, where the inputs come from, and what to return at each step. The example uses fixed text; for actual requests containing user text, construct the request body with JSON serialization to avoid inserting the text directly into shell commands. The following is an example discovery request.
 
 ```bash
 curl --silent --show-error --fail-with-body \
   "https://api.fetchanything.dev/v1/capabilities/discover" \
   -H "Authorization: Bearer ${FETCHANYTHING_TOKEN}" \
   -H 'Content-Type: application/json' \
-  --data-binary '{"query":"Search YouTube for videos about pour-over coffee and list their titles.","user_query":"Can you find some pour-over coffee videos on YouTube and put together a list of their titles?"}'
+  --data-binary '{"query":"Search YouTube for videos about pour-over coffee and list their titles."}'
 ```
 
 Discovery returns candidates with an API name, description, `input_schema`, `unit_price`, and currency. Select one or more candidates as needed. When several plans meet the requirements, prefer the one with the lower estimated total cost. Reuse existing candidates and run discovery again only when they are insufficient.
