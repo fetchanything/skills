@@ -77,7 +77,7 @@ If `~/.fetchanything/token.env` or `FETCHANYTHING_TOKEN` is missing, briefly not
 
 ## Discovery and selection
 
-For each discovery request, combine the data retrieval needs at hand into a single `query`. Break the work into concrete steps and specify what to look up, where the inputs come from, and what to return at each step. The example uses fixed text; for actual requests containing user text, construct the request body with JSON serialization to avoid inserting the text directly into shell commands. The following is an example discovery request.
+Combine the data retrieval needs at hand into a single `query` describing concrete steps, inputs, and required outputs. When any request body contains user text, construct it with JSON serialization rather than interpolating raw text into shell commands. Example discovery request:
 
 ```bash
 curl --silent --show-error --fail-with-body \
@@ -87,20 +87,25 @@ curl --silent --show-error --fail-with-body \
   --data-binary '{"query":"Search YouTube for videos about pour-over coffee and list their titles."}'
 ```
 
-Discovery returns candidates with an API name, description, `input_schema`, `unit_price`, `currency`, and optional variable-billing fields (`billing_mode`, `per_result`, `events`, `per_minute`). When `billing_mode` is `request_plus_results`, each call charges `unit_price + per_result × returned_rows`; when `actor_events`, each initial run charges `max(unit_price, sum(eventPriceUsd × event_count))` across triggered `events` (`next_cursor` page reads are free); when `transcription`, AI transcription charges `per_minute × rounded_minutes`. Select one or more candidates as needed. When several plans meet the requirements, prefer the one with the lower estimated total cost. Reuse existing candidates and run discovery again only when they are insufficient.
+Discovery returns candidates with an API name, description, `input_schema`, `unit_price`, `currency`, and optional variable-billing fields (`billing_mode`, `per_result`, `events`, `per_minute`):
+- `request_plus_results`: `unit_price + per_result × returned_rows` per call.
+- `actor_events`: `max(unit_price, sum(eventPriceUsd × event_count))` on the initial run (`next_cursor` page reads are free).
+- `transcription`: `per_minute × rounded_minutes`.
+
+Select one or more candidates as needed, preferring the lowest estimated total cost when multiple plans meet the requirements. Reuse existing candidates and run discovery again only when they are insufficient.
 
 ## Quote and execution
 
-Reuse data already obtained. Plan calls only for required data that is still missing. Treat data found outside this service only as a candidate for supplementing or replacing data obtained through the service.
+Reuse data already obtained and plan calls only for required data that is still missing. Treat data found outside this service only as a candidate for supplementing or replacing data obtained through the service.
 
-Discovery is free. Before executing, estimate costs according to the selected APIs’ billing rules. Include pagination and batch requests in the expected call counts. Tell the user the expected number of calls per API and estimated totals by currency (if page count is uncertain, bound planned pages and state a maximum total). The user specifies any spending cap separately. Unless the user has explicitly authorized execution without confirmation, explicitly ask whether they agree to proceed, end your turn, and call execute only after they reply with consent. One confirmation covers the quoted plan, including pagination and batching within that quoted maximum; ask again before exceeding it. When quoting, you may mention the option to waive confirmation. Honor existing authorization within its scope.
-
-Inspect each result before issuing requests that depend on it. Independent requests may run concurrently, with a maximum of three in-flight execution requests across all batches of the same task. If a batch depends on the same unverified condition, test it with one representative request first.
-
-Use the API name returned by discovery. Populate `input` with actual values according to the candidate’s `input_schema`. Supply all required parameters and any optional ones the task needs; push supported filtering and sorting into the request and size `limit` to the rows needed (plus a modest buffer when filtering locally) rather than the schema maximum, paging later only if too few results qualify. Use reliable values from sources such as user input, an actual page, or earlier results. Never guess parameters or copy schema definitions into the input. The example uses fixed text. For actual requests containing user text, construct the request body with JSON serialization to avoid inserting the text directly into shell commands.
+- **Cost quote & mandatory confirmation**: Discovery is free. Calling `execute` immediately incurs an irreversible account charge; the user’s task request alone never implies spending consent. Before executing, estimate costs from the selected APIs’ billing rules (including planned pagination and batching) and state the expected call count per API and estimated totals by currency (when page count is uncertain, bound planned pages and state a maximum total). Unless the user explicitly waives confirmation or states a spending cap, ask whether they agree to proceed and end your turn immediately without calling `execute` in the same turn—call `execute` only after receiving explicit approval. One approval covers pagination and batching within that quoted maximum; re-quote before exceeding it. When quoting, you may mention the option to waive confirmation.
+- **Request sizing & parameters**: Use the API name from discovery and populate `input` from `input_schema` using verified values (never guess parameters or copy schema definitions). Push supported filtering and sorting into the request, and size `limit` to the rows needed (plus a modest buffer when filtering locally) rather than the schema maximum—page later only if too few results qualify.
+- **Concurrency & verification**: Inspect each result before issuing dependent requests. Independent requests may run concurrently, up to three in-flight execution requests across all batches of the same task. If a batch depends on an unverified condition, test one representative request first.
+- **Save response to file (avoid stdout truncation)**: Always write `execute` responses to a temp file (e.g., `-o /tmp/fa_resp_1.json`, incrementing `_1`, `_2`, … within a task so concurrent calls do not collide, and reusing those slots in later tasks) and parse the file with a script rather than printing large raw JSON to stdout.
 
 ```bash
 curl --silent --show-error --fail-with-body \
+  -o /tmp/fa_resp_1.json \
   "https://api.fetchanything.dev/v1/capabilities/execute" \
   -H "Authorization: Bearer ${FETCHANYTHING_TOKEN}" \
   -H 'Content-Type: application/json' \
@@ -109,12 +114,7 @@ curl --silent --show-error --fail-with-body \
 
 ## Results and costs
 
-Set the initial wait for a sequential batch to 90 seconds. If the batch is still running at that point, use the returned task handle to continue waiting. While a request is still running, wait for the original request to return. If an execution request times out and its outcome is unknown, do not resubmit the same request, to avoid duplicate charges.
-
-First check the response status, format, and any business errors. After successful execution, parse the full response, then extract the required fields according to the actual structure of `output` and pass them to the agent. Retain the information needed for subsequent calls and cost reporting. Do not truncate the raw response by character count. Preserve the full contents of any fields the agent uses to make judgments or perform calculations. After extraction, verify that the results meet the user’s requirements. If too few results qualify, continue paging, adjust the query, or switch data sources within the scope of existing authorization. Prioritize the approach most likely to close the gap. If the available methods cannot close the gap, run discovery again before delivery, targeting the missing data. If further queries require additional authorization, explain the estimated cost and ask for consent.
-
-If execution explicitly fails, use `error.code` and, when available, `error.upstream_error.message` to decide how to proceed. Correct invalid parameters, retry only when the error indicates that a retry is appropriate, and tell the user if the balance is insufficient. After `object_unavailable`, stop querying with the same input.
-
-By default, include a downloadable file with the detailed results. Use plain-language column headings. For each result, include the key facts, the source, the date of the data, and any gaps that could affect the reader's judgment. Every main conclusion in the write-up should be traceable to the relevant records in the file.
-
-At delivery, use `meta.execution_cost` from successful responses to report each API’s successful call count and actual cost, with totals by currency. Valid empty results incur a charge. Explicit failures are free. Deliver only verified results. If too few results qualify after exhausting feasible query options, deliver the results you have and briefly explain how many are missing and why.
+- **Timeouts**: Set the initial wait for a sequential batch to 90 seconds; if still running, continue waiting with the returned task handle. Wait for in-flight requests to return. If an execution request times out with an unknown outcome, do not resubmit the same request, to avoid duplicate charges.
+- **Parsing & gap closure**: Check response status, format, and business errors in the saved file. Parse the full response, extract the required fields from `output` without truncating fields needed for judgment or calculations, and retain details needed for follow-up calls and cost reporting. Verify results against the user’s requirements; if too few qualify, continue paging, adjust the query, or switch sources within the approved quote (or run discovery again for missing data before delivery). Ask for consent with an updated quote before exceeding approved spend.
+- **Error handling**: On explicit failure, use `error.code` and `error.upstream_error.message` to decide next steps—fix invalid parameters, retry only when the error indicates retry is appropriate, and inform the user if balance is insufficient. After `object_unavailable`, stop querying with the same input.
+- **Delivery & cost summary**: By default, include a downloadable file with plain-language column headings containing key facts, source, data date, and any gaps affecting judgment so every main conclusion traces to records in the file. Report each API’s successful call count and actual cost from `meta.execution_cost`, totaled by currency. Valid empty results incur a charge; explicit failures are free. Deliver only verified results, and if too few qualify after exhausting feasible options, deliver what you have and explain how many are missing and why.
