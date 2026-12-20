@@ -4,6 +4,10 @@
 
 Every skill embeds FetchAnything's exact production execution protocol (`discover` → upfront USD quote & confirmation → metered `execute` → verified CSV & cost receipt) across **1,000+ live endpoints on 70+ external data platforms**—with **`$0/month` subscriptions** and per-call pricing starting at **`$0.001/call`**.
 
+![Codex + FetchAnything: paste a one-line task, the agent quotes $0.024 and waits for approval, then returns the top 20 keyword gaps](./assets/codex-demo-20s.gif)
+
+*Real Codex CLI run, time-compressed (sped-up parts are labeled): paste a one-line task → the agent quotes **$0.024** and waits for your OK → one API call returns the top 20 non-branded keywords where plane.so ranks in Google's US top 10 but linear.app doesn't rank at all. Total billed: **$0.024**.*
+
 - **1-command install** via [`skills.sh`](https://skills.sh): `npx skills add fetchanything/skills`
 - **Zero pre-configuration**: On your first run, your agent prompts for a **1-click Google sign-in** in your browser and adds **`$1.00` free credit** (no credit card — enough for **1,000 live Reddit/TikTok/YouTube calls** or **~15 full competitor SEO audits**).
 - **1:1 equivalence with web templates**: Each skill (`skills/<task-id>/SKILL.md`) combines the exact task prompt from `fetchanything.dev/tasks/<task-id>` with the complete production `query-api` execution specification.
