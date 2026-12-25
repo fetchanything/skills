@@ -1,5 +1,9 @@
 # FetchAnything Official Agent Skills (`fetchanything/skills`)
 
+[![Open-Source setup.sh](https://img.shields.io/badge/setup.sh-Open%20Source%20POSIX%20sh-2ea44f.svg)](./setup.sh)
+[![Glama MCP Security & Quality](https://img.shields.io/badge/Glama%20Audit-A%20Grade-brightgreen.svg)](https://glama.ai/mcp/servers/fetchanything/fetchanything-mcp)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#companion-tools--links)
+
 **23 official, drop-in AI agent skills** (all **22 business & growth workflows** from [fetchanything.dev/tasks](https://fetchanything.dev/tasks?utm_source=github&utm_campaign=skills-repo) + the universal **`query-api`** capability router) for **Claude Code, Cursor, Codex, Gemini CLI, Windsurf, and OpenCode**.
 
 Every skill embeds FetchAnything's exact production execution protocol (`discover` → upfront USD quote & confirmation → metered `execute` → verified CSV & cost receipt) across **1,000+ live endpoints on 70+ external data platforms**—with **`$0/month` subscriptions** and per-call pricing starting at **`$0.001/call`**.
@@ -86,12 +90,13 @@ npx skills add fetchanything/skills -s lead-enrichment
 
 ---
 
-## Built-In Execution & Billing Guardrails
+## Built-In Execution, Security & Billing Guardrails
 
-1. **Free Capability Discovery**: Searching schemas (`POST /v1/capabilities/discover`) always costs **`$0.00`**.
-2. **Upfront USD Quote & Explicit Consent**: Your agent estimates expected call counts (including pagination/batches) and asks for confirmation before running metered calls.
-3. **Zero Charge on Explicit Upstream Failure**: Explicit errors are billed at **`$0.00`**; long-running batches use task handles rather than blind duplicate retries.
-4. **Traceable Deliverables**: Results include a downloadable file with plain-language columns, source links, dates, and an exact `meta.execution_cost` breakdown.
+1. **Auditable Open-Source One-Line Setup ([`./setup.sh`](./setup.sh))**: [`setup.sh`](./setup.sh) in this repository is **byte-for-byte identical** to `https://fetchanything.dev/setup.sh`. It is a minimal POSIX `/bin/sh` script requiring only `curl`—it opens your browser for Google sign-in confirmation and writes **only** a scoped `fa_...` API key to `~/.fetchanything/token.env` (`chmod 600`; reads no other local files, never prints your key, revocable anytime at [fetchanything.dev/account?tab=keys](https://fetchanything.dev/account?tab=keys)). Prefer zero remote scripts? Generate a key in the browser dashboard and save `~/.fetchanything/token.env` locally with `printf`.
+2. **Free Capability Discovery**: Searching schemas (`POST /v1/capabilities/discover`) always costs **`$0.00`**.
+3. **Upfront USD Quote & Explicit Consent**: Your agent estimates expected call counts (including pagination/batches) and asks for confirmation before running metered calls.
+4. **Zero Charge on Explicit Upstream Failure**: Explicit errors are billed at **`$0.00`**; long-running batches use task handles rather than blind duplicate retries.
+5. **Traceable Deliverables**: Results include a downloadable file with plain-language columns, source links, dates, and an exact `meta.execution_cost` breakdown.
 
 ---
 

@@ -19,60 +19,21 @@ Sort by monthly search volume and list each keyword, monthly search volume, the 
 
 ## Configuration
 
-Before making a request in a new shell, load `FETCHANYTHING_TOKEN` with the commands below. Never print the token.
+Before making a request in a new shell, load `FETCHANYTHING_TOKEN` silently (never print the token). **If `FETCHANYTHING_TOKEN` is already non-empty, skip the rest of Configuration and proceed directly to Discovery and selection.**
 
 ```bash
-source ~/.fetchanything/token.env
+source ~/.fetchanything/token.env 2>/dev/null || true
 export FETCHANYTHING_TOKEN
 ```
 
-If `~/.fetchanything/token.env` or `FETCHANYTHING_TOKEN` is missing: first check whether your environment supports `bash`/`curl` (or custom HTTP `POST` requests with headers). If you are running in a browser-only chat sandbox without `curl` or custom HTTP `POST` access (such as ChatGPT, Claude, or Gemini web chat), stop immediately without probing API URLs and tell the user in their language that plain web chat sandboxes cannot send authenticated `POST` requests or save large JSON responses—ask them to paste the exact same prompt into any local/CLI agent (e.g., free Gemini CLI, Cursor, Antigravity, Claude Code, or Codex), where the first run opens their browser to sign in and claim $1.00 free credit automatically. Otherwise, briefly note that FetchAnything provides external data APIs and ask permission to open the browser to sign in and get an API key now (new Google sign-ins include $1.00 free credit; only writes `~/.fetchanything/token.env`). Once they agree, run the device-authorization call below (with network access, permission to write `~/.fetchanything/token.env`, and a background task or ≥300s timeout; it never prints `device_code` or the API key), share the printed sign-in link if the browser did not open automatically so the user can click **Authorize**, and wait for it to finish writing `~/.fetchanything/token.env` before loading it and continuing. If you have `curl`/HTTP `POST` access but cannot write to `~/.fetchanything`, ask the user to create a key at `https://fetchanything.dev/account?tab=keys` and provide it via `FETCHANYTHING_TOKEN`.
-
-```bash
-(
-  set -eu
-  umask 077
-  host=$( (hostname -s 2>/dev/null || uname -n 2>/dev/null || echo cli) | tr -cd 'A-Za-z0-9._-' | cut -c1-40 )
-  res=$(curl -fsSL -X POST "https://api.fetchanything.dev/v1/setup/device" \
-    -H 'Content-Type: application/json' -H 'User-Agent: fetchanything-setup/2' \
-    --data-binary "{\"host\":\"$host\"}")
-  dc=$(printf '%s' "$res" | tr -d '\n' | sed -n 's/.*"device_code"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
-  url=$(printf '%s' "$res" | tr -d '\n' | sed -n 's/.*"verification_uri_complete"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
-  [ -n "$dc" ] && [ -n "$url" ]
-  printf 'Open in browser to sign in and click Authorize:\n  %s\n' "$url"
-  if [ -z "${SSH_CONNECTION:-}" ]; then
-    if command -v open >/dev/null 2>&1; then open "$url" >/dev/null 2>&1 || true
-    elif command -v wslview >/dev/null 2>&1; then wslview "$url" >/dev/null 2>&1 || true
-    elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then xdg-open "$url" >/dev/null 2>&1 || true
-    fi
-  fi
-  i=0
-  while [ "$i" -lt 200 ]; do
-    sleep 3; i=$((i + 1))
-    poll=$(curl -sS -X POST "https://api.fetchanything.dev/v1/setup/token" \
-      -H 'Content-Type: application/json' -H 'User-Agent: fetchanything-setup/2' \
-      --data-binary "{\"device_code\":\"$dc\"}")
-    st=$(printf '%s' "$poll" | tr -d '\n' | sed -n 's/.*"status"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')
-    if [ "$st" = "complete" ]; then
-      key=$(printf '%s' "$poll" | tr -d '\n' | sed -n 's/.*"key"[[:space:]]*:[[:space:]]*"\(fa_[^"]*\)".*/\1/p')
-      [ -n "$key" ]
-      mkdir -p ~/.fetchanything && chmod 700 ~/.fetchanything
-      tmp=~/.fetchanything/.token.env.$$
-      if [ -f ~/.fetchanything/token.env ]; then
-        grep -Ev '^[[:space:]]*(export[[:space:]]+)?FETCHANYTHING_TOKEN=' ~/.fetchanything/token.env > "$tmp" || : > "$tmp"
-      else
-        : > "$tmp"
-      fi
-      printf 'FETCHANYTHING_TOKEN=%s\n' "$key" >> "$tmp"
-      chmod 600 "$tmp" && mv -f "$tmp" ~/.fetchanything/token.env
-      printf 'Saved FETCHANYTHING_TOKEN to ~/.fetchanything/token.env (mode 600).\n'
-      exit 0
-    fi
-    case "$poll" in *'"access_denied"'*|*'"expired_token"'*) echo "Authorization stopped." >&2; exit 1 ;; esac
-  done
-  echo "Timed out waiting for browser authorization." >&2; exit 1
-)
-```
+If `FETCHANYTHING_TOKEN` is missing or empty:
+- **Browser-only chat sandboxes** (e.g., ChatGPT, Claude, or Gemini web chat without `curl` or custom HTTP `POST` headers): stop immediately without probing API URLs. Tell the user in their language that plain web chat sandboxes cannot send authenticated `POST` requests—they can run live calls and download CSV/JSON directly in the browser at `https://fetchanything.dev/playground` ($1.00 free credit on first Google sign-in), or paste the same prompt into any local/CLI agent (Claude Code, Cursor, Codex, free Gemini CLI, or Antigravity).
+- **Local / terminal agents**: tell the user FetchAnything provides external data APIs ($1.00 free credit on first Google sign-in, ~1,000 calls), output the one-line setup command below together with what it does, and **either ask permission to run it automatically for them** (run with network access, `~/.fetchanything` write access, and a ≥300s timeout or background task; share the printed sign-in link if the browser does not open automatically, then re-source `~/.fetchanything/token.env` once complete) **or let them run it manually**:
+  ```bash
+  curl -fsSL https://fetchanything.dev/setup.sh | sh
+  ```
+  - **What this command does & open-source audit**: opens the browser for Google sign-in confirmation and writes **only** a scoped API key to `~/.fetchanything/token.env` (`chmod 600`; reads no other local files, never prints the key, revocable anytime at `https://fetchanything.dev/account?tab=keys`). The exact script is open-source byte-for-byte at `https://github.com/fetchanything/skills/blob/main/setup.sh` (also runnable directly from `https://raw.githubusercontent.com/fetchanything/skills/main/setup.sh`).
+  - **Zero-script alternative**: if the user prefers not to run any remote script (or `~/.fetchanything` is read-only), ask them to create a key in the browser at `https://fetchanything.dev/account?tab=keys` and write `~/.fetchanything/token.env` with the dashboard's local `printf` command (or provide `FETCHANYTHING_TOKEN` directly).
 
 ## Discovery and selection
 
