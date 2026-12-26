@@ -5,7 +5,7 @@
 [![Glama MCP Security & Quality](https://img.shields.io/badge/Glama%20Audit-A%20Grade-brightgreen.svg)](https://glama.ai/mcp/servers/fetchanything/fetchanything-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#companion-tools--links)
 
-**23 official, drop-in AI agent skills** (all **22 business & growth workflows** from [fetchanything.dev/tasks](https://fetchanything.dev/tasks?utm_source=github&utm_campaign=skills-repo) + the universal **`query-api`** capability router) for **Claude Code, Cursor, Codex, Gemini CLI, Windsurf, and OpenCode**.
+**23 official, drop-in AI agent skills** (all **22 business & growth workflows** from [fetchanything.dev/tasks](https://fetchanything.dev/tasks?utm_source=github&utm_campaign=skills-repo) + the universal **`query-api`** capability router) for **Claude Code, Cursor, Codex, Gemini CLI, Windsurf, OpenCode, or any AI agent**.
 
 Every skill embeds FetchAnything's exact production execution protocol (`discover` → upfront USD quote & confirmation → metered `execute` → verified CSV & cost receipt) across **1,000+ live endpoints on 70+ external data platforms**—with **`$0/month` subscriptions** and per-call pricing starting at **`$0.001/call`**.
 
