@@ -143,7 +143,7 @@ main() {
   say "    Key \"$key_name\" — manage or revoke at $CONSOLE/account?tab=keys"
   say ""
   say "  Next: give your agent the Skill URL:"
-  say "    https://api.fetchanything.dev/skills/query-api/en/SKILL.md"
+  say "    https://raw.githubusercontent.com/fetchanything/skills/main/skills/query-api/SKILL.md"
   say ""
 }
 
