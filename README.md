@@ -1,5 +1,6 @@
 # FetchAnything Official Agent Skills (`fetchanything/skills`)
 
+[![Socket Security Audit: Pass](https://img.shields.io/badge/Socket%20Audit-Pass-2ea44f.svg)](https://skills.sh/fetchanything/skills/query-api/security/socket)
 [![npm Sigstore Provenance](https://img.shields.io/badge/setup-npm%20Sigstore%20Provenance-2ea44f.svg)](https://www.npmjs.com/package/fetchanything-mcp)
 [![0 Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](https://github.com/fetchanything/fetchanything-mcp)
 [![Glama MCP Security & Quality](https://img.shields.io/badge/Glama%20Audit-A%20Grade-brightgreen.svg)](https://glama.ai/mcp/servers/fetchanything/fetchanything-mcp)
