@@ -1,6 +1,7 @@
 # FetchAnything Official Agent Skills (`fetchanything/skills`)
 
-[![Open-Source setup.sh](https://img.shields.io/badge/setup.sh-Open%20Source%20POSIX%20sh-2ea44f.svg)](./setup.sh)
+[![npm Sigstore Provenance](https://img.shields.io/badge/setup-npm%20Sigstore%20Provenance-2ea44f.svg)](https://www.npmjs.com/package/fetchanything-mcp)
+[![0 Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen.svg)](https://github.com/fetchanything/fetchanything-mcp)
 [![Glama MCP Security & Quality](https://img.shields.io/badge/Glama%20Audit-A%20Grade-brightgreen.svg)](https://glama.ai/mcp/servers/fetchanything/fetchanything-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#companion-tools--links)
 
@@ -92,7 +93,7 @@ npx skills add fetchanything/skills -s lead-enrichment
 
 ## Built-In Execution, Security & Billing Guardrails
 
-1. **Auditable Open-Source One-Line Setup ([`./setup.sh`](./setup.sh))**: [`setup.sh`](./setup.sh) in this repository is **byte-for-byte identical** to `https://fetchanything.dev/setup.sh`. It is a minimal POSIX `/bin/sh` script requiring only `curl`—it opens your browser for Google sign-in confirmation and writes **only** a scoped `fa_...` API key to `~/.fetchanything/token.env` (`chmod 600`; reads no other local files, never prints your key, revocable anytime at [fetchanything.dev/account?tab=keys](https://fetchanything.dev/account?tab=keys)). Prefer zero remote scripts? Generate a key in the browser dashboard and save `~/.fetchanything/token.env` locally with `printf`.
+1. **Cryptographically Verified One-Line Setup (`npx -y fetchanything-mcp@latest setup`)**: Distributed via the official npm registry with **0 runtime dependencies** and attested by **GitHub Actions Sigstore SLSA v1 Provenance** ([verify on npm](https://www.npmjs.com/package/fetchanything-mcp) · [audit source](https://github.com/fetchanything/fetchanything-mcp)) so the code executed is mathematically locked to public GitHub source—no `curl | sh` required. It opens your browser for Google sign-in confirmation and writes **only** a scoped `fa_...` API key to `~/.fetchanything/token.env` (`chmod 600`; revocable anytime at [fetchanything.dev/account?tab=keys](https://fetchanything.dev/account?tab=keys)). Prefer zero packages? Create a key in the browser dashboard and save `~/.fetchanything/token.env` locally with `printf`.
 2. **Free Capability Discovery**: Searching schemas (`POST /v1/capabilities/discover`) always costs **`$0.00`**.
 3. **Upfront USD Quote & Explicit Consent**: Your agent estimates expected call counts (including pagination/batches) and asks for confirmation before running metered calls.
 4. **Zero Charge on Explicit Upstream Failure**: Explicit errors are billed at **`$0.00`**; long-running batches use task handles rather than blind duplicate retries.
