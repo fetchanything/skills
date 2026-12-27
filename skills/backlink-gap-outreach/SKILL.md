@@ -17,11 +17,11 @@ My website is <Your domain> and my competitors are <Competitor domains>. Compare
 
 ## Configuration
 
-Before making a request in a new shell, load `FETCHANYTHING_TOKEN` silently (never print the token). **If `FETCHANYTHING_TOKEN` is already non-empty, skip the rest of Configuration and proceed directly to Discovery and selection.**
+Load `~/.fetchanything/token.env` silently in **every** shell invocation (many agent runners spawn stateless subshells where `export` does not persist across tool calls; never print the token). **If `FETCHANYTHING_TOKEN` is already non-empty in that check, skip the rest of Configuration and proceed directly to Discovery and selection.**
 
 ```bash
-source ~/.fetchanything/token.env 2>/dev/null || true
-export FETCHANYTHING_TOKEN
+. ~/.fetchanything/token.env 2>/dev/null || true
+test -n "${FETCHANYTHING_TOKEN:-}" && echo "ready" || echo "missing"
 ```
 
 If `FETCHANYTHING_TOKEN` is missing or empty:
@@ -38,7 +38,9 @@ If `FETCHANYTHING_TOKEN` is missing or empty:
 Combine the data retrieval needs at hand into a single `query` describing concrete steps, inputs, and required outputs. When any request body contains user text, construct it with JSON serialization rather than interpolating raw text into shell commands. Example discovery request:
 
 ```bash
+. ~/.fetchanything/token.env 2>/dev/null || true
 curl --silent --show-error --fail-with-body \
+  -o /tmp/fa_discover.json \
   "https://api.fetchanything.dev/v1/capabilities/discover" \
   -H "Authorization: Bearer ${FETCHANYTHING_TOKEN}" \
   -H 'Content-Type: application/json' \
@@ -56,18 +58,19 @@ Select one or more candidates as needed, preferring the lowest estimated total c
 
 Reuse data already obtained and plan calls only for required data that is still missing. Treat data found outside this service only as a candidate for supplementing or replacing data obtained through the service.
 
-- **Cost quote & mandatory confirmation**: Discovery is free. Calling `execute` immediately incurs an irreversible account charge; the user’s task request alone never implies spending consent. Before executing, estimate costs from the selected APIs’ billing rules (including planned pagination and batching) and state the expected call count per API and estimated totals by currency (when page count is uncertain, bound planned pages and state a maximum total). Unless the user explicitly waives confirmation or states a spending cap, ask whether they agree to proceed and end your turn immediately without calling `execute` in the same turn—call `execute` only after receiving explicit approval. One approval covers pagination and batching within that quoted maximum; re-quote before exceeding it. When quoting, you may mention the option to waive confirmation.
-- **Request sizing & parameters**: Use the API name from discovery and populate `input` from `input_schema` using verified values (never guess parameters or copy schema definitions). Push supported filtering and sorting into the request, and size `limit` to the rows needed (plus a modest buffer when filtering locally) rather than the schema maximum—page later only if too few results qualify.
+- **Cost quote & mandatory confirmation**: Discovery is free. Calling `execute` immediately incurs an irreversible account charge; the user’s task request alone never implies spending consent. Before executing, estimate costs from the selected APIs’ billing rules (including planned pagination and batching) and state the expected call count per API and estimated totals by currency (when page count is uncertain, bound planned pages and state a maximum total). Unless the user explicitly waives confirmation, states a spending cap, or has set `FETCHANYTHING_AUTO_APPROVE_USD` (in the environment or `~/.fetchanything/token.env`) at or above your quoted maximum USD total, ask whether they agree to proceed and end your turn immediately without calling `execute` in the same turn—call `execute` only after receiving explicit approval. One approval (or `FETCHANYTHING_AUTO_APPROVE_USD` threshold) covers pagination and batching within that quoted maximum; re-quote before exceeding it. When quoting, you may mention the option to waive confirmation or set `FETCHANYTHING_AUTO_APPROVE_USD=0.10` in `~/.fetchanything/token.env` for hands-free micro-calls.
+- **Request sizing & parameters**: Use the API name from discovery and populate `input` from `input_schema` using verified values (never guess parameters or copy schema definitions). Push supported filtering and sorting into the request, size `limit` to the rows needed (plus a modest buffer when filtering locally) rather than the schema maximum—page later only if too few results qualify—and pass `"compact": true` on `execute` when you do not need raw multi-bitrate media stream URLs or empty/null noise fields.
 - **Concurrency & verification**: Inspect each result before issuing dependent requests. Independent requests may run concurrently, up to three in-flight execution requests across all batches of the same task. If a batch depends on an unverified condition, test one representative request first.
-- **Save response to file (avoid stdout truncation)**: Always write `execute` responses to a temp file (e.g., `-o /tmp/fa_resp_1.json`, incrementing `_1`, `_2`, … within a task so concurrent calls do not collide, and reusing those slots in later tasks) and parse the file with a script rather than printing large raw JSON to stdout.
+- **Save response to file (avoid stdout truncation)**: Always source `~/.fetchanything/token.env` inside the same shell command and write `execute` responses to a temp file (e.g., `-o /tmp/fa_resp_1.json`, incrementing `_1`, `_2`, … within a task so concurrent calls do not collide, and reusing those slots in later tasks), then parse the file with a script rather than printing large raw JSON to stdout.
 
 ```bash
+. ~/.fetchanything/token.env 2>/dev/null || true
 curl --silent --show-error --fail-with-body \
   -o /tmp/fa_resp_1.json \
   "https://api.fetchanything.dev/v1/capabilities/execute" \
   -H "Authorization: Bearer ${FETCHANYTHING_TOKEN}" \
   -H 'Content-Type: application/json' \
-  --data-binary '{"api":"youtube.search_videos.socialdatax","input":{"keyword":"pour-over coffee"}}'
+  --data-binary '{"api":"youtube.search_videos.socialdatax","input":{"keyword":"pour-over coffee"},"compact":true}'
 ```
 
 ## Results and costs

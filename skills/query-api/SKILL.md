@@ -1,6 +1,6 @@
 ---
-name: query-api-en
-description: Use this service to discover capabilities and retrieve structured external data when existing information is insufficient and ordinary web retrieval is unlikely to meet the task’s needs. Skip it when existing information is sufficient.
+name: query-api
+description: "Use this service to discover capabilities and retrieve structured external data when existing information is insufficient and ordinary web retrieval is unlikely to meet the task’s needs. Skip it when existing information is sufficient."
 ---
 
 ## Configuration
